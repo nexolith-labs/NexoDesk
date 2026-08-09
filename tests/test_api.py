@@ -52,7 +52,7 @@ def test_health_readiness_and_ticket_flow(client: TestClient) -> None:
     assert client.get(f"/api/v1/tickets/{UUID(int=999_999)}").status_code == 404
 
 
-def test_conflicting_batch_has_safe_response(client: TestClient) -> None:
+def test_batch_conflict_response_is_safe(client: TestClient) -> None:
     request = make_batch()
     assert (
         client.post("/api/v1/ticket-batches", json=request.model_dump(mode="json")).status_code

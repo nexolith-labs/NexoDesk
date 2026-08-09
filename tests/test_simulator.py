@@ -26,7 +26,7 @@ def test_fixed_seed_is_deterministic_and_contains_no_pii() -> None:
 
 
 @pytest.mark.parametrize("minimum,maximum", [(10, 10), (100, 100), (10, 100)])
-def test_generated_batch_stays_within_bounds(minimum: int, maximum: int) -> None:
+def test_batch_size_bounds(minimum: int, maximum: int) -> None:
     generator = SyntheticTicketGenerator(
         7, GeneratorConfig(min_batch_size=minimum, max_batch_size=maximum)
     )
