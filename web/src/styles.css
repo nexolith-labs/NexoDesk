@@ -1,0 +1,380 @@
+:root {
+  color: #18201e;
+  background: #eef2ed;
+  font-family:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 15% 0%, rgb(232 146 92 / 18%), transparent 34rem),
+    #eef2ed;
+}
+
+button,
+[tabindex] {
+  font: inherit;
+}
+
+.app-shell {
+  width: min(1180px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 32px 0 64px;
+}
+
+.masthead {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 18px;
+  align-items: center;
+  padding: 18px 20px;
+  color: #f7faf7;
+  background: #17211f;
+  border: 1px solid #26322f;
+  border-radius: 20px;
+  box-shadow: 0 18px 45px rgb(26 38 34 / 16%);
+}
+
+.brand-mark {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  color: #17211f;
+  font-weight: 900;
+  letter-spacing: -0.08em;
+  background: #f0a06f;
+  border-radius: 14px 6px 14px 6px;
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  color: #789188;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.masthead .eyebrow {
+  color: #bdcbc6;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+
+h1 {
+  margin-bottom: 2px;
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+  line-height: 1;
+}
+
+.subtitle {
+  margin-bottom: 0;
+  color: #bdcbc6;
+  font-size: 0.9rem;
+}
+
+.connection {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  color: #dae4e0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  background: #22302d;
+  border: 1px solid #35443f;
+  border-radius: 999px;
+}
+
+.connection span {
+  width: 8px;
+  height: 8px;
+  background: #d7a65c;
+  border-radius: 50%;
+}
+
+.connection--connected span {
+  background: #6fd09c;
+  box-shadow: 0 0 0 4px rgb(111 208 156 / 15%);
+}
+
+.connection--disconnected span {
+  background: #ef806f;
+}
+
+main {
+  display: grid;
+  gap: 22px;
+  margin-top: 22px;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: 140px 180px 1fr;
+  gap: 12px;
+}
+
+.summary > * {
+  min-width: 0;
+  margin: 0;
+  padding: 16px 18px;
+  background: rgb(255 255 255 / 78%);
+  border: 1px solid #d7dfda;
+  border-radius: 14px;
+}
+
+.summary span {
+  display: block;
+  margin-bottom: 6px;
+  color: #68756f;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.summary strong {
+  font-size: 1.45rem;
+}
+
+.summary p {
+  display: flex;
+  align-items: center;
+  color: #5b6863;
+  line-height: 1.5;
+}
+
+.batch-id {
+  font-family: ui-monospace, "Cascadia Code", monospace;
+}
+
+.inbox {
+  min-height: 360px;
+  padding: 24px;
+  background: #fbfcfa;
+  border: 1px solid #d7dfda;
+  border-radius: 20px;
+}
+
+.section-heading {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+
+h2 {
+  margin-bottom: 0;
+  font-size: 1.55rem;
+}
+
+.notice {
+  margin: 0;
+  padding: 8px 11px;
+  color: #82493d;
+  font-size: 0.82rem;
+  background: #fff0eb;
+  border: 1px solid #f2c5b9;
+  border-radius: 10px;
+}
+
+.state {
+  padding: 52px 16px;
+  color: #65716c;
+  text-align: center;
+  border: 1px dashed #cbd5d0;
+  border-radius: 14px;
+}
+
+.state--error {
+  color: #7e4037;
+  background: #fff7f4;
+  border-color: #e8b6aa;
+}
+
+.ticket-list {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.ticket {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 24px;
+  padding: 17px 18px;
+  background: #fff;
+  border: 1px solid #dce3df;
+  border-radius: 13px;
+  transition: border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+
+.ticket:hover,
+.ticket:focus-visible {
+  border-color: #6e9487;
+  outline: none;
+  box-shadow: 0 8px 24px rgb(31 51 44 / 10%);
+  transform: translateY(-1px);
+}
+
+.ticket-main {
+  min-width: 0;
+}
+
+.ticket h3 {
+  margin: 7px 0 5px;
+  overflow: hidden;
+  font-size: 1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ticket p {
+  margin-bottom: 0;
+  overflow: hidden;
+  color: #67736e;
+  font-size: 0.88rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.severity {
+  display: inline-flex;
+  padding: 3px 7px;
+  color: #53605b;
+  font-size: 0.68rem;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: #e8eeeb;
+  border-radius: 999px;
+}
+
+.severity--high,
+.severity--critical {
+  color: #863d33;
+  background: #ffebe6;
+}
+
+.severity--medium {
+  color: #76572f;
+  background: #fff1d9;
+}
+
+.ticket dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(80px, auto));
+  gap: 20px;
+  align-items: center;
+  margin: 0;
+}
+
+.ticket dl div {
+  min-width: 0;
+}
+
+.ticket dt {
+  margin-bottom: 4px;
+  color: #87918d;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.ticket dd {
+  margin: 0;
+  color: #35413d;
+  font-size: 0.8rem;
+  text-transform: capitalize;
+}
+
+@media (max-width: 800px) {
+  .app-shell {
+    width: min(100% - 28px, 720px);
+    padding-top: 18px;
+  }
+
+  .summary {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .summary p {
+    grid-column: 1 / -1;
+  }
+
+  .ticket {
+    grid-template-columns: 1fr;
+  }
+
+  .ticket dl {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .app-shell {
+    width: min(100% - 20px, 500px);
+    padding-bottom: 28px;
+  }
+
+  .masthead {
+    grid-template-columns: auto 1fr;
+    padding: 15px;
+    border-radius: 16px;
+  }
+
+  .connection {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    justify-content: center;
+  }
+
+  .summary {
+    grid-template-columns: 1fr;
+  }
+
+  .summary p {
+    grid-column: auto;
+  }
+
+  .inbox {
+    padding: 17px;
+    border-radius: 16px;
+  }
+
+  .section-heading {
+    flex-direction: column;
+  }
+
+  .ticket dl {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .ticket dl div:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticket {
+    transition: none;
+  }
+}
