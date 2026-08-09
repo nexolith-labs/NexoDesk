@@ -14,7 +14,21 @@ Create a focused branch from an up-to-date `master` branch. Keep commits small, 
 why in the pull request, and add tests for changed behavior. Do not commit credentials, `.env`
 files, generated dependency directories, build output, or production data.
 
-Project-specific setup and quality commands will be documented alongside the first implementation.
+Install and verify the project with:
+
+```bash
+uv sync --extra dev
+npm --prefix web ci
+uv run ruff format --check .
+uv run ruff check .
+uv run mypy src simulator
+uv run pytest -m "not postgres"
+npm --prefix web run lint
+npm --prefix web run typecheck
+npm --prefix web test
+npm --prefix web run build
+```
+
 All changes are expected to pass the repository's required checks before merge.
 
 By contributing, you agree that your contributions are licensed under the Apache License 2.0.

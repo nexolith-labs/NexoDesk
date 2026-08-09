@@ -1,0 +1,1 @@
+"""Synthetic NexoDesk ticket generator."""

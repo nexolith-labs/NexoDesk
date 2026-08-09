@@ -1,0 +1,67 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nexodesk"
+version = "0.1.0"
+description = "Experimental realtime ticketing and support analytics powered by Nexolith."
+readme = "README.md"
+requires-python = ">=3.12,<3.15"
+license = { text = "Apache-2.0" }
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+]
+dependencies = [
+  "alembic>=1.15,<2",
+  "fastapi>=0.121,<1",
+  "httpx2>=2.7,<3",
+  "psycopg[binary]>=3.2,<4",
+  "pydantic>=2.10,<3",
+  "SQLAlchemy>=2.0,<3",
+  "typer>=0.15,<1",
+  "uvicorn>=0.35,<1",
+]
+
+[project.optional-dependencies]
+dev = [
+  "build>=1.2,<2",
+  "mypy>=1.14,<2",
+  "pytest>=8.3,<9",
+  "ruff>=0.9,<1",
+  "twine>=6.2,<7",
+]
+
+[project.scripts]
+nexodesk-simulator = "simulator.cli:app"
+
+[project.urls]
+Homepage = "https://github.com/nexolith-labs/NexoDesk"
+Repository = "https://github.com/nexolith-labs/NexoDesk"
+Issues = "https://github.com/nexolith-labs/NexoDesk/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nexodesk", "simulator"]
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+testpaths = ["tests"]
+markers = ["postgres: requires the PostgreSQL integration database"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["nexodesk", "simulator"]
+mypy_path = "src;."
