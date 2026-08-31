@@ -81,6 +81,9 @@ class TicketBatchRead(BaseModel):
 
 
 class TicketList(BaseModel):
+    total_count: int
+    processed_count: int
+    latest_batch_id: UUID | None
     tickets: list[TicketRead]
 
 

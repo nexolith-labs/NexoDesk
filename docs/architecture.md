@@ -18,4 +18,10 @@ batch identifier, allowing the API and database uniqueness constraint to prevent
 - A slow subscriber is disconnected when its bounded queue fills. The browser refetches database
   state after reconnecting.
 - Docker Compose credentials and ports are for local development only.
-- Nexolith analytics workflows are a future boundary and are not implemented.
+- Nexolith analytics run outside the request path against committed PostgreSQL state. A scheduled
+  DAG publishes newly processed ticket identifiers before exporting snapshots and deriving metrics.
+  The inbox reads that processing index, making pending work observable while PostgreSQL remains
+  authoritative.
+- Publication commits independently of the later extract and summary tasks. A later task failure
+  does not roll back published identifiers; a subsequent run regenerates the bounded analytics
+  outputs. The ten-second schedule is polling, not a queue, event bus, or exactly-once workflow.

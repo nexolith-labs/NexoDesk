@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../App";
@@ -56,11 +56,24 @@ const ticket = (id: string, batchId = "batch-0001"): Ticket => ({
   received_at: "2025-01-01T00:01:00Z",
 });
 
-function response(tickets: Ticket[]): Response {
-  return new Response(JSON.stringify({ tickets }), {
+function response(
+  tickets: Ticket[],
+  totalCount = tickets.length,
+  processedCount = tickets.length,
+  latestBatchId = tickets[0]?.batch_id ?? null,
+): Response {
+  return new Response(
+    JSON.stringify({
+      total_count: totalCount,
+      processed_count: processedCount,
+      latest_batch_id: latestBatchId,
+      tickets,
+    }),
+    {
     status: 200,
     headers: { "Content-Type": "application/json" },
-  });
+    },
+  );
 }
 
 describe("NexoDesk live inbox", () => {
@@ -78,7 +91,9 @@ describe("NexoDesk live inbox", () => {
     render(<App />);
     expect(screen.getByText("Loading recent tickets…")).toBeInTheDocument();
     resolveFetch?.(response([]));
-    expect(await screen.findByText("No synthetic tickets received yet.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("No tickets have been processed by Nexolith yet."),
+    ).toBeInTheDocument();
   });
 
   it("renders initial tickets and accessible rows", async () => {
@@ -87,7 +102,28 @@ describe("NexoDesk live inbox", () => {
     const row = await screen.findByRole("article", { name: "Ticket: Synthetic report one" });
     expect(row).toHaveAttribute("tabindex", "0");
     expect(screen.getByText("Synthetic report one")).toBeInTheDocument();
-    expect(screen.getByText("1")).toBeInTheDocument();
+    expect(screen.getAllByText("1")).toHaveLength(2);
+  });
+
+  it("shows the authoritative total beyond the recent-ticket window", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response([ticket("latest")], 137, 100)));
+    render(<App />);
+    expect(await screen.findByText("Synthetic report latest")).toBeInTheDocument();
+    expect(screen.getByText("137")).toBeInTheDocument();
+    expect(screen.getByText("100")).toBeInTheDocument();
+    expect(screen.getByText("37")).toBeInTheDocument();
+  });
+
+  it("shows a newly received batch while processing remains pending", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response([], 10, 0, "batch-0042")));
+    render(<App />);
+    const summary = await screen.findByRole("region", { name: "Inbox summary" });
+    expect(within(summary).getAllByText("10")).toHaveLength(2);
+    expect(within(summary).getByText("0")).toBeInTheDocument();
+    expect(screen.getByText("batch-00")).toBeInTheDocument();
+    expect(
+      screen.getByText("No tickets have been processed by Nexolith yet."),
+    ).toBeInTheDocument();
   });
 
   it("refreshes from authoritative state after an SSE event", async () => {
@@ -106,11 +142,14 @@ describe("NexoDesk live inbox", () => {
   });
 
   it("deduplicates tickets by stable identifier", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response([ticket("one"), ticket("one")])));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(response([ticket("one"), ticket("one")], 1, 1)),
+    );
     render(<App />);
     await screen.findByText("Synthetic report one");
     expect(screen.getAllByText("Synthetic report one")).toHaveLength(1);
-    expect(screen.getByText("1")).toBeInTheDocument();
+    expect(screen.getAllByText("1")).toHaveLength(2);
   });
 
   it("announces disconnection and refreshes after reconnect", async () => {
@@ -131,6 +170,34 @@ describe("NexoDesk live inbox", () => {
     expect(await screen.findByText("Synthetic report two")).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByText("API connected")).toBeInTheDocument();
+    });
+  });
+
+  it("does not let an older refresh overwrite newer authoritative state", async () => {
+    let resolveFirst: ((value: Response) => void) | undefined;
+    let resolveSecond: ((value: Response) => void) | undefined;
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(
+        () => new Promise<Response>((resolve) => (resolveFirst = resolve)),
+      )
+      .mockImplementationOnce(
+        () => new Promise<Response>((resolve) => (resolveSecond = resolve)),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    render(<App />);
+
+    act(() => {
+      MockEventSource.latest?.open();
+    });
+    resolveSecond?.(response([ticket("new", "batch-new")], 20, 20, "batch-new"));
+    expect(await screen.findByText("Synthetic report new")).toBeInTheDocument();
+
+    resolveFirst?.(response([ticket("old", "batch-old")], 10, 10, "batch-old"));
+    await waitFor(() => {
+      expect(screen.getByText("Synthetic report new")).toBeInTheDocument();
+      expect(screen.queryByText("Synthetic report old")).not.toBeInTheDocument();
+      expect(screen.getAllByText("20")).toHaveLength(2);
     });
   });
 

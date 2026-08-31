@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { fetchRecentTickets } from "./api";
 import type { Ticket } from "./types";
@@ -16,28 +16,41 @@ function uniqueTickets(tickets: Ticket[]): Ticket[] {
 
 export function useTicketFeed() {
   const [tickets, setTickets] = useState<Ticket[] | null>(null);
+  const [totalCount, setTotalCount] = useState<number | null>(null);
+  const [processedCount, setProcessedCount] = useState<number | null>(null);
+  const [latestBatch, setLatestBatch] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [connection, setConnection] = useState<ConnectionState>("connecting");
+  const latestRequest = useRef(0);
 
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
 
     const refresh = async () => {
+      const request = ++latestRequest.current;
       try {
         const current = await fetchRecentTickets(controller.signal);
-        if (active) {
-          setTickets(uniqueTickets(current));
+        if (active && request === latestRequest.current) {
+          setTickets(uniqueTickets(current.tickets));
+          setTotalCount(current.total_count);
+          setProcessedCount(current.processed_count);
+          setLatestBatch(current.latest_batch_id);
           setError(null);
         }
       } catch (cause) {
-        if (active && !(cause instanceof DOMException && cause.name === "AbortError")) {
+        if (
+          active &&
+          request === latestRequest.current &&
+          !(cause instanceof DOMException && cause.name === "AbortError")
+        ) {
           setError(cause instanceof Error ? cause.message : "Ticket service is unavailable.");
         }
       }
     };
 
     void refresh();
+    const polling = window.setInterval(() => void refresh(), 2_000);
     const source = new EventSource("/api/v1/ticket-events");
     source.onopen = () => {
       if (active) {
@@ -54,11 +67,12 @@ export function useTicketFeed() {
 
     return () => {
       active = false;
+      latestRequest.current += 1;
       controller.abort();
+      window.clearInterval(polling);
       source.close();
     };
   }, []);
 
-  const latestBatch = useMemo(() => tickets?.[0]?.batch_id ?? null, [tickets]);
-  return { tickets, error, connection, latestBatch };
+  return { tickets, totalCount, processedCount, error, connection, latestBatch };
 }

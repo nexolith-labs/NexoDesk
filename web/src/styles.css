@@ -125,7 +125,7 @@ main {
 
 .summary {
   display: grid;
-  grid-template-columns: 140px 180px 1fr;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -152,6 +152,7 @@ main {
 }
 
 .summary p {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   color: #5b6863;

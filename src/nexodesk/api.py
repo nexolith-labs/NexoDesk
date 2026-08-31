@@ -31,6 +31,7 @@ from nexodesk.service import (
     BatchIdentifierConflictError,
     TicketIdentifierConflictError,
     get_ticket,
+    get_ticket_processing_summary,
     ingest_batch,
     list_recent_tickets,
 )
@@ -119,7 +120,11 @@ def create_app(
         try:
             with database_engine.connect() as connection:
                 connection.execute(text("SELECT 1"))
-                if not inspect(connection).has_table("tickets"):
+                inspector = inspect(connection)
+                if not all(
+                    inspector.has_table(table)
+                    for table in ("tickets", "nexolith_processed_tickets")
+                ):
                     raise _database_unavailable()
         except HTTPException:
             raise
@@ -171,7 +176,14 @@ def create_app(
         limit: Annotated[int, Query(ge=1, le=500)] = 100,
     ) -> TicketList:
         try:
-            return TicketList(tickets=list_recent_tickets(session, limit))
+            tickets = list_recent_tickets(session, limit)
+            summary = get_ticket_processing_summary(session)
+            return TicketList(
+                total_count=summary.total_count,
+                processed_count=summary.processed_count,
+                latest_batch_id=summary.latest_batch_id,
+                tickets=tickets,
+            )
         except SQLAlchemyError as exc:
             raise _database_unavailable() from exc
 

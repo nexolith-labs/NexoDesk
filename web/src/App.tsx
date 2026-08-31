@@ -8,7 +8,9 @@ function formatArrival(value: string): string {
 }
 
 export function App() {
-  const { tickets, error, connection, latestBatch } = useTicketFeed();
+  const { tickets, totalCount, processedCount, error, connection, latestBatch } = useTicketFeed();
+  const pendingCount =
+    totalCount === null || processedCount === null ? null : totalCount - processedCount;
 
   return (
     <div className="app-shell">
@@ -30,8 +32,16 @@ export function App() {
       <main>
         <section className="summary" aria-label="Inbox summary">
           <div>
-            <span>Tickets</span>
-            <strong aria-live="polite">{tickets?.length ?? "—"}</strong>
+            <span>Received</span>
+            <strong aria-live="polite">{totalCount ?? "—"}</strong>
+          </div>
+          <div>
+            <span>Processed by Nexolith</span>
+            <strong aria-live="polite">{processedCount ?? "—"}</strong>
+          </div>
+          <div>
+            <span>Pending pipeline</span>
+            <strong aria-live="polite">{pendingCount ?? "—"}</strong>
           </div>
           <div>
             <span>Latest batch</span>
@@ -61,7 +71,9 @@ export function App() {
               {error}
             </p>
           )}
-          {tickets?.length === 0 && <p className="state">No synthetic tickets received yet.</p>}
+          {tickets?.length === 0 && (
+            <p className="state">No tickets have been processed by Nexolith yet.</p>
+          )}
           {tickets && tickets.length > 0 && (
             <ul className="ticket-list">
               {tickets.map((ticket) => (

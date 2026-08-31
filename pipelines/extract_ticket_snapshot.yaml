@@ -1,0 +1,34 @@
+name: nexodesk_ticket_metrics
+
+source:
+  type: postgresql
+  connection_url: ${NEXODESK_PIPELINE_DATABASE_URL}
+  query: >-
+    WITH processed_tickets AS (
+      SELECT tickets.*
+      FROM tickets
+      JOIN nexolith_processed_tickets processed ON processed.ticket_id = tickets.id
+    ),
+    dimensions AS (
+      SELECT 'severity'::text AS dimension, value::text AS metric
+      FROM (VALUES ('low'), ('medium'), ('high'), ('critical')) AS severities(value)
+      UNION ALL
+      SELECT 'channel'::text AS dimension, value::text AS metric
+      FROM (VALUES ('chat'), ('email'), ('portal'), ('webhook')) AS channels(value)
+    )
+    SELECT
+      dimensions.dimension,
+      dimensions.metric,
+      COUNT(processed_tickets.id)::int AS value
+    FROM dimensions
+    LEFT JOIN processed_tickets
+      ON (dimensions.dimension = 'severity' AND processed_tickets.severity = dimensions.metric)
+      OR (dimensions.dimension = 'channel' AND processed_tickets.channel = dimensions.metric)
+    GROUP BY dimensions.dimension, dimensions.metric
+    ORDER BY dimensions.dimension, dimensions.metric
+
+transformations: []
+
+destination:
+  type: csv
+  path: ../build/analytics/ticket_metrics_by_dimension.csv

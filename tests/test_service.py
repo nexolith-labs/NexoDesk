@@ -9,11 +9,12 @@ from sqlalchemy import func, select, update
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-from nexodesk.db import TicketBatchRecord, TicketRecord
+from nexodesk.db import NexolithProcessedTicketRecord, TicketBatchRecord, TicketRecord
 from nexodesk.service import (
     BatchIdentifierConflictError,
     TicketIdentifierConflictError,
     get_ticket,
+    get_ticket_processing_summary,
     ingest_batch,
     list_recent_tickets,
 )
@@ -76,11 +77,20 @@ def test_recent_ticket_order_and_lookup(sqlite_engine: Engine) -> None:
             .values(received_at=baseline + timedelta(seconds=1))
         )
         session.commit()
+        processed_ids = session.scalars(select(TicketRecord.id)).all()
+        session.add_all(
+            NexolithProcessedTicketRecord(ticket_id=ticket_id) for ticket_id in processed_ids
+        )
+        session.commit()
         recent = list_recent_tickets(session, 15)
+        summary = get_ticket_processing_summary(session)
         ticket = get_ticket(session, first.tickets[0].id)
         missing = get_ticket(session, UUID(int=999_999))
 
     assert [item.batch_id for item in recent[:10]] == [second.batch_id] * 10
+    assert summary.total_count == 20
+    assert summary.processed_count == 20
+    assert summary.latest_batch_id == second.batch_id
     assert ticket is not None
     assert ticket.id == first.tickets[0].id
     assert ticket.external_id == first.tickets[0].external_id
