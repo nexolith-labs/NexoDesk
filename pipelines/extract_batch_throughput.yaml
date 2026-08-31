@@ -1,0 +1,25 @@
+name: nexodesk_batch_throughput
+
+source:
+  type: postgresql
+  connection_url: ${NEXODESK_PIPELINE_DATABASE_URL}
+  query: >-
+    WITH batch_sizes AS (
+      SELECT tickets.batch_id, COUNT(*)::int AS ticket_count
+      FROM tickets
+      JOIN nexolith_processed_tickets processed ON processed.ticket_id = tickets.id
+      GROUP BY tickets.batch_id
+    )
+    SELECT
+      COUNT(*)::int AS total_batches,
+      COALESCE(SUM(ticket_count), 0)::int AS total_tickets,
+      COALESCE(AVG(ticket_count), 0)::double precision AS average_batch_size,
+      COALESCE(MIN(ticket_count), 0)::int AS smallest_batch_size,
+      COALESCE(MAX(ticket_count), 0)::int AS largest_batch_size
+    FROM batch_sizes
+
+transformations: []
+
+destination:
+  type: csv
+  path: ../build/analytics/batch_metrics.csv

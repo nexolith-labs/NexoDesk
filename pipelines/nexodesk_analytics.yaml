@@ -1,0 +1,22 @@
+name: nexodesk_analytics
+schedule: "10s"
+tasks:
+  - name: publish_processed_tickets
+    script: jobs/publish_processed_tickets.py
+    depends_on: []
+
+  - name: extract_ticket_metrics
+    pipeline: extract_ticket_snapshot.yaml
+    depends_on: [publish_processed_tickets]
+
+  - name: extract_batch_throughput
+    pipeline: extract_batch_throughput.yaml
+    depends_on: [publish_processed_tickets]
+
+  - name: summarize_ticket_metrics
+    script: jobs/summarize_ticket_metrics.py
+    depends_on: [extract_ticket_metrics, extract_batch_throughput]
+    parameters:
+      ticket_metrics_path: ../../build/analytics/ticket_metrics_by_dimension.csv
+      batch_metrics_path: ../../build/analytics/batch_metrics.csv
+      metrics_path: ../../build/analytics/ticket_metrics.csv

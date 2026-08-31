@@ -15,7 +15,8 @@ PostgreSQL, emits a process-local Server-Sent Event, and refreshes a React live 
 - Server-Sent Events notify connected local browsers after commits.
 - React renders recent authoritative state and refreshes after events or reconnection.
 - The simulator sends deterministic synthetic batches with idempotent identifiers.
-- Nexolith integration is a documented future analytics boundary; no pipeline is active yet.
+- Nexolith reads committed ticket state through a bounded analytics DAG; it is not part of the
+  ingestion request path.
 
 See [architecture and current limitations](docs/architecture.md).
 
@@ -63,6 +64,19 @@ with `Ctrl+C`. Its default destination is the local API and its HTTP timeout is 
 
 Batch size is 10–100 tickets. Replaying identical content with the same batch identifier returns the
 stored batch without duplication; reusing the identifier for different content returns a conflict.
+The list response includes authoritative received and Nexolith-processed counts plus the latest
+received batch identifier. Its `tickets` array is a bounded recent window containing only tickets
+indexed by a successful Nexolith publication step.
+
+## Nexolith analytics
+
+The real scheduled analytics DAG under [`pipelines/`](pipelines/README.md) publishes newly committed
+ticket identifiers, extracts ticket and batch snapshots from PostgreSQL, then produces aggregate
+operational metrics under `build/analytics/`. The live inbox only reads the published identifiers,
+so stopping Nexolith leaves new tickets visibly pending until processing resumes. Publication is a
+separate transaction: if a later metrics task fails, processed counts remain advanced and the next
+run recomputes the bounded extracts. Analytics outputs exclude ticket subjects and descriptions,
+while PostgreSQL remains authoritative.
 
 ## Tests
 

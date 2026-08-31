@@ -59,6 +59,19 @@ class TicketRecord(Base):
     batch: Mapped[TicketBatchRecord] = relationship(back_populates="tickets")
 
 
+class NexolithProcessedTicketRecord(Base):
+    __tablename__ = "nexolith_processed_tickets"
+
+    ticket_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("tickets.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    processed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False, index=True
+    )
+
+
 def create_session_factory(engine: Engine) -> sessionmaker[Session]:
     return sessionmaker(bind=engine, expire_on_commit=False)
 

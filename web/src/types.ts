@@ -16,5 +16,8 @@ export interface Ticket {
 }
 
 export interface TicketListResponse {
+  total_count: number;
+  processed_count: number;
+  latest_batch_id: string | null;
   tickets: Ticket[];
 }

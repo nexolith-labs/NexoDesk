@@ -5,11 +5,11 @@ import json
 from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from nexodesk.db import TicketBatchRecord, TicketRecord
+from nexodesk.db import NexolithProcessedTicketRecord, TicketBatchRecord, TicketRecord
 from nexodesk.models import TicketBatchCreate, TicketBatchRead, TicketRead
 
 
@@ -25,6 +25,13 @@ class TicketIdentifierConflictError(RuntimeError):
 class IngestResult:
     response: TicketBatchRead
     should_publish: bool
+
+
+@dataclass(frozen=True, slots=True)
+class TicketProcessingSummary:
+    total_count: int
+    processed_count: int
+    latest_batch_id: UUID | None
 
 
 def _payload_hash(batch: TicketBatchCreate) -> str:
@@ -80,11 +87,37 @@ def ingest_batch(session: Session, request: TicketBatchCreate) -> IngestResult:
 
 
 def list_recent_tickets(session: Session, limit: int) -> list[TicketRead]:
-    statement = select(TicketRecord).order_by(
-        TicketRecord.received_at.desc(), TicketRecord.id.desc()
+    statement = (
+        select(TicketRecord)
+        .join(
+            NexolithProcessedTicketRecord,
+            NexolithProcessedTicketRecord.ticket_id == TicketRecord.id,
+        )
+        .order_by(TicketRecord.received_at.desc(), TicketRecord.id.desc())
     )
     records = session.scalars(statement.limit(limit)).all()
     return [TicketRead.model_validate(record) for record in records]
+
+
+def get_ticket_processing_summary(session: Session) -> TicketProcessingSummary:
+    total_count = select(func.count()).select_from(TicketRecord).scalar_subquery()
+    processed_count = (
+        select(func.count()).select_from(NexolithProcessedTicketRecord).scalar_subquery()
+    )
+    latest_batch_id = (
+        select(TicketBatchRecord.id)
+        .order_by(TicketBatchRecord.created_at.desc(), TicketBatchRecord.id.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    total, processed, latest = session.execute(
+        select(total_count, processed_count, latest_batch_id)
+    ).one()
+    return TicketProcessingSummary(
+        total_count=int(total),
+        processed_count=int(processed),
+        latest_batch_id=latest,
+    )
 
 
 def get_ticket(session: Session, ticket_id: UUID) -> TicketRead | None:
